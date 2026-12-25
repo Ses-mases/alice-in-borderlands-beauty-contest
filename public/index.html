@@ -1,0 +1,346 @@
+<!-- public/index.html -->
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050A0F">
+  <meta name="description" content="Король бубнов ♦ Конкурс красоты">
+  <title>Король бубнов ♦ Конкурс красоты</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/client.js" defer></script>
+</head>
+<body>
+  <div id="flash" aria-hidden="true"></div>
+
+  <header class="monitor" id="monitor">
+    <div class="monitor-inner">
+      <div class="monitor-title">КОРОЛЬ БУБНОВ <span class="diamond">♦</span></div>
+
+      <div class="monitor-details" aria-live="polite">
+        <span id="monitor-round">РАУНД —</span>
+        <span id="monitor-phase">ОЖИДАНИЕ</span>
+        <span id="timer" class="timer" aria-label="Оставшееся время">—:——</span>
+      </div>
+
+      <div class="monitor-rules" aria-label="Активные правила">
+        <span class="rule-cell" id="rule-indicator-1" title="Правило I"></span>
+        <span class="rule-cell" id="rule-indicator-2" title="Правило II"></span>
+        <span class="rule-cell" id="rule-indicator-3" title="Правило III"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="screen-entry" class="screen" aria-labelledby="entry-title">
+      <div class="entry-panel">
+        <p class="eyebrow">ИГРА НА ВЫЖИВАНИЕ</p>
+        <h1 id="entry-title">КОРОЛЬ БУБНОВ <span class="diamond">♦</span></h1>
+        <p class="subtitle">КОНКУРС КРАСОТЫ</p>
+
+        <form id="entry-form" autocomplete="off">
+          <label for="name-input">ВАШ НИК</label>
+          <input
+            id="name-input"
+            name="name"
+            type="text"
+            minlength="2"
+            maxlength="12"
+            required
+            autocomplete="nickname"
+            aria-describedby="entry-name-help"
+          >
+          <span id="entry-name-help" class="small muted">От 2 до 12 символов</span>
+
+          <label for="room-input">КОД КОМНАТЫ</label>
+          <input
+            id="room-input"
+            name="room"
+            type="text"
+            maxlength="4"
+            autocapitalize="characters"
+            spellcheck="false"
+            aria-label="Код комнаты из четырёх символов"
+          >
+
+          <div class="button-row">
+            <button type="button" id="create-button">СОЗДАТЬ КОМНАТУ</button>
+            <button type="submit" id="join-button">ВОЙТИ ПО КОДУ</button>
+          </div>
+        </form>
+
+        <p class="small muted">Правила игры — как в сериале. 18+ за атмосферу</p>
+      </div>
+    </section>
+
+    <section id="screen-lobby" class="screen" aria-labelledby="lobby-title" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ЗАКРЫТАЯ КОМНАТА</p>
+          <h2 id="lobby-title">ЛОББИ</h2>
+        </div>
+        <button type="button" id="lobby-leave-button" class="secondary">ВЫЙТИ</button>
+      </div>
+
+      <div class="room-code-panel">
+        <span class="muted">КОД КОМНАТЫ</span>
+        <strong id="room-code" class="room-code">----</strong>
+        <button type="button" id="copy-link-button" class="secondary">
+          СКОПИРОВАТЬ ССЫЛКУ
+        </button>
+      </div>
+
+      <div
+        id="lobby-players"
+        class="lobby-players"
+        aria-label="Участники и места за столом"
+        aria-live="polite"
+      ></div>
+
+      <fieldset id="host-settings" class="settings">
+        <legend>НАСТРОЙКИ СТОЛА</legend>
+
+        <label for="seats-input">КОЛИЧЕСТВО МЕСТ</label>
+        <select id="seats-input" name="seats">
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5" selected>5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+          <option value="10">10</option>
+        </select>
+
+        <p class="small muted">Выберите ботов для свободных мест.</p>
+        <div id="bot-settings" class="bot-settings"></div>
+
+        <div class="button-row">
+          <button type="button" id="fill-bots-button" class="secondary">
+            АВТОЗАПОЛНИТЬ БОТАМИ
+          </button>
+          <button type="button" id="apply-settings-button" class="secondary">
+            ПРИМЕНИТЬ
+          </button>
+        </div>
+      </fieldset>
+
+      <button type="button" id="start-button" class="primary-wide">
+        НАЧАТЬ ИГРУ
+      </button>
+      <p id="lobby-hint" class="small muted" aria-live="polite"></p>
+    </section>
+
+    <section id="screen-intro" class="screen" aria-label="Правила раунда" hidden>
+      <div class="intro-wrap">
+        <div id="intro-announcement" class="announcement" aria-live="polite"></div>
+        <div id="intro-rule" class="announcement rule-announcement" aria-live="polite" hidden></div>
+        <div class="continue-wrap">
+          <button type="button" id="intro-continue-button" class="continue-button">
+            ПРОДОЛЖИТЬ (10)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Страница 1 после голосования: расчёт цели (кадр №2 из сериала) -->
+    <section id="screen-calc" class="screen" aria-label="Вычисление цели раунда" hidden>
+      <div class="table-stage calc-stage">
+        <svg
+          class="bg-scale"
+          viewBox="0 0 640 520"
+          aria-hidden="true"
+        >
+          <g class="bg-scale-pillar">
+            <path d="M320 12 L331 35 L320 58 L309 35 Z"/>
+            <path d="M320 58 V96"/>
+            <path d="M314 112 L311 456 M326 112 L329 456 M320 112 V456"/>
+            <path d="M312 136 H328 M312 162 H328 M312 188 H328 M312 214 H328 M312 240 H328 M312 266 H328 M312 292 H328 M312 318 H328 M312 344 H328 M312 370 H328 M312 396 H328 M312 422 H328"/>
+            <circle cx="320" cy="96" r="16"/>
+            <circle cx="320" cy="96" r="9"/>
+            <circle cx="320" cy="96" r="2.5"/>
+            <path d="M292 456 H348 L364 484 H276 Z"/>
+            <path d="M266 484 H374 L382 504 H258 Z"/>
+          </g>
+          <g class="bg-scale-beam">
+            <path d="M320 96 C268 70, 218 118, 126 98"/>
+            <path d="M320 106 C268 82, 218 128, 134 107"/>
+            <path d="M320 96 C372 70, 422 118, 514 98"/>
+            <path d="M320 106 C372 82, 422 128, 506 107"/>
+            <circle cx="126" cy="98" r="4"/>
+            <circle cx="514" cy="98" r="4"/>
+            <path d="M126 102 L92 232 M126 102 L126 232 M126 102 L160 232"/>
+            <path d="M86 232 H166 Q126 256 86 232 Z"/>
+            <path d="M514 102 L480 232 M514 102 L514 232 M514 102 L548 232"/>
+            <path d="M474 232 H554 Q514 256 474 232 Z"/>
+          </g>
+        </svg>
+
+        <div class="calc-content">
+          <div class="calc-axis-band">
+            <div id="calc-picks-frame" class="calc-picks-frame">
+              <div id="calc-picks" class="calc-picks" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div id="calc-formula" class="formula-bar is-revealed" aria-live="polite">
+            <div class="formula-row">
+              <span class="formula-label">СРЕДНЕЕ</span>
+              <span class="formula-arrow" aria-hidden="true">→</span>
+
+              <div class="formula-term">
+                <div id="calc-avg" class="tech-box formula-box">—</div>
+                <span class="formula-caption">&nbsp;</span>
+              </div>
+
+              <span class="formula-op" aria-hidden="true">×</span>
+
+              <div class="formula-term">
+                <div class="formula-const">0.8</div>
+                <span class="formula-caption">КОНСТ.</span>
+              </div>
+
+              <span class="formula-op" aria-hidden="true">=</span>
+
+              <div class="formula-term">
+                <div id="calc-target" class="tech-box formula-box">—</div>
+                <span class="formula-caption">ЦЕЛЬ</span>
+              </div>
+            </div>
+            <div id="calc-note" class="formula-note"></div>
+          </div>
+
+          <div class="continue-wrap">
+            <button type="button" id="calc-continue-button" class="continue-button">
+              ПРОДОЛЖИТЬ (10)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Голосование и Страница 2 (итоги/выставление результатов: кадр №1 из сериала) -->
+    <section id="screen-game" class="screen" aria-label="Игровой стол" hidden>
+      <div id="table-stage" class="table-stage">
+        <svg
+          id="bg-scale"
+          class="bg-scale"
+          viewBox="0 0 640 520"
+          aria-hidden="true"
+        >
+          <g class="bg-scale-pillar">
+            <path d="M320 12 L331 35 L320 58 L309 35 Z"/>
+            <path d="M320 58 V96"/>
+            <path d="M314 112 L311 456 M326 112 L329 456 M320 112 V456"/>
+            <path d="M312 136 H328 M312 162 H328 M312 188 H328 M312 214 H328 M312 240 H328 M312 266 H328 M312 292 H328 M312 318 H328 M312 344 H328 M312 370 H328 M312 396 H328 M312 422 H328"/>
+            <circle cx="320" cy="96" r="16"/>
+            <circle cx="320" cy="96" r="9"/>
+            <circle cx="320" cy="96" r="2.5"/>
+            <path d="M292 456 H348 L364 484 H276 Z"/>
+            <path d="M266 484 H374 L382 504 H258 Z"/>
+          </g>
+          <g class="bg-scale-beam">
+            <path d="M320 96 C268 70, 218 118, 126 98"/>
+            <path d="M320 106 C268 82, 218 128, 134 107"/>
+            <path d="M320 96 C372 70, 422 118, 514 98"/>
+            <path d="M320 106 C372 82, 422 128, 506 107"/>
+            <circle cx="126" cy="98" r="4"/>
+            <circle cx="514" cy="98" r="4"/>
+            <path d="M126 102 L92 232 M126 102 L126 232 M126 102 L160 232"/>
+            <path d="M86 232 H166 Q126 256 86 232 Z"/>
+            <path d="M514 102 L480 232 M514 102 L514 232 M514 102 L548 232"/>
+            <path d="M474 232 H554 Q514 256 474 232 Z"/>
+          </g>
+        </svg>
+
+        <div
+          id="game-players"
+          class="game-players"
+          aria-label="Игроки за столом"
+          aria-live="polite"
+        ></div>
+
+        <div id="reveal-target-wrap" class="reveal-target-wrap" hidden>
+          <span class="reveal-target-label">ЦЕЛЬ</span>
+          <div id="reveal-target" class="tech-box formula-box">—</div>
+        </div>
+
+        <div id="game-announcement" class="announcement" aria-live="polite"></div>
+
+        <div id="reveal-continue-wrap" class="continue-wrap" hidden>
+          <button type="button" id="reveal-continue-button" class="continue-button">
+            ПРОДОЛЖИТЬ (10)
+          </button>
+        </div>
+      </div>
+
+      <details class="history">
+        <summary>ИСТОРИЯ РАУНДОВ</summary>
+        <div id="history-list" class="history-list"></div>
+      </details>
+
+      <section id="vote-panel" class="vote-panel" aria-labelledby="vote-title" hidden>
+        <div class="vote-heading">
+          <div>
+            <p class="eyebrow">ПЛАНШЕТ</p>
+            <h2 id="vote-title">ВЫБЕРИТЕ ЧИСЛО</h2>
+          </div>
+          <div class="selected-number" aria-live="polite">
+            <span class="small muted">ВАШ ВЫБОР</span>
+            <strong id="selected-number">—</strong>
+          </div>
+        </div>
+
+        <div
+          id="number-grid"
+          class="number-grid"
+          role="group"
+          aria-label="Числа от 0 до 100"
+        ></div>
+
+        <button type="button" id="confirm-vote-button" class="primary-wide" disabled>
+          ПОДТВЕРДИТЬ
+        </button>
+        <p id="vote-status" class="small muted" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <section id="screen-over" class="screen" aria-labelledby="final-title" hidden>
+      <div class="final-heading">
+        <p class="eyebrow">ИГРА ОКОНЧЕНА</p>
+        <h2 id="final-title">GAME CLEAR</h2>
+        <p id="final-winner" aria-live="polite"></p>
+        <div id="final-winner-card" class="final-winner-card" hidden></div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <caption class="eyebrow">РЕЗУЛЬТАТЫ ИСТОРИИ ИГРЫ</caption>
+          <thead>
+            <tr>
+              <th scope="col">МЕСТО</th>
+              <th scope="col">ИГРОК</th>
+              <th scope="col">РАУНД ВЫБЫВАНИЯ</th>
+              <th scope="col">ВЫБОРЫ ПО РАУНДАМ</th>
+            </tr>
+          </thead>
+          <tbody id="stats-body"></tbody>
+        </table>
+      </div>
+
+      <div class="button-row final-actions">
+        <button type="button" id="replay-button">ИГРАТЬ СНОВА</button>
+        <button type="button" id="final-leave-button" class="secondary">ВЫЙТИ</button>
+      </div>
+      <p id="final-hint" class="small muted" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <div class="corner-diamond" aria-hidden="true">♦</div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript>
+    <p>Для игры необходимо включить JavaScript в браузере.</p>
+  </noscript>
+</body>
+</html>
